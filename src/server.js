@@ -6,6 +6,7 @@ const path = require('path');
 const { listTemplates, getTemplateConfig, TEMPLATES_DIR } = require('./templates');
 const { renderTemplate } = require('./render');
 const { requireApiKey } = require('./auth');
+const { uploadBuffer } = require('./drive');
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -76,19 +77,37 @@ app.post('/api/templates/:id', upload.single('image'), (req, res) => {
   }
 });
 
+function buildDriveFilename(templateId, fields) {
+  const namey = fields.reviewer_name || fields.name;
+  const base = namey ? `Review - ${namey}` : templateId;
+  const safe = String(base).replace(/[\\/:*?"<>|]/g, '').trim();
+  return `${safe}.png`;
+}
+
 // Main Zapier-facing endpoint: render a template with field values.
 // POST /api/render/:templateId   body: { "fieldName": "value", ... }
-// Response: { image: "<base64>", mimeType: "image/png", templateId }
+// If GOOGLE_SERVICE_ACCOUNT_KEY(_BASE64) and DRIVE_FOLDER_ID are configured,
+// the rendered image is also uploaded to that Drive folder.
+// Response: { templateId, mimeType, image: "<base64>", drive?: { id, webViewLink } }
 app.post('/api/render/:id', async (req, res) => {
   try {
     const config = getTemplateConfig(req.params.id);
     const canvas = await renderTemplate(config, req.body || {});
     const buffer = canvas.toBuffer('image/png');
-    res.json({
+
+    const response = {
       templateId: config.id,
       mimeType: 'image/png',
       image: buffer.toString('base64'),
-    });
+    };
+
+    const folderId = process.env.DRIVE_FOLDER_ID;
+    if (folderId) {
+      const filename = buildDriveFilename(config.id, req.body || {});
+      response.drive = await uploadBuffer(buffer, filename, 'image/png', folderId);
+    }
+
+    res.json(response);
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message });
   }
