@@ -13,16 +13,15 @@ if (fs.existsSync(FONTS_DIR)) {
   }
 }
 
-function buildFontString(field) {
+function fontString(fontSize, field) {
   const weight = field.fontWeight ? `${field.fontWeight} ` : '';
-  const size = field.fontSize || 32;
   const family = field.fontFamily || 'sans-serif';
-  return `${weight}${size}px ${family}`;
+  return `${weight}${fontSize}px ${family}`;
 }
 
-// Greedy word-wrap: splits `text` into lines that fit within `maxWidth`,
-// capped at `maxLines` (last line gets an ellipsis if content overflows).
-function wrapText(ctx, text, maxWidth, maxLines) {
+// Greedy word-wrap: splits `text` into lines that fit within `maxWidth`.
+// No truncation here — callers decide what to do if too many lines result.
+function wrapText(ctx, text, maxWidth) {
   const words = String(text).split(/\s+/).filter(Boolean);
   const lines = [];
   let current = '';
@@ -32,28 +31,67 @@ function wrapText(ctx, text, maxWidth, maxLines) {
     if (maxWidth && ctx.measureText(candidate).width > maxWidth && current) {
       lines.push(current);
       current = word;
-      if (maxLines && lines.length === maxLines) {
-        current = '';
-        break;
-      }
     } else {
       current = candidate;
     }
   }
   if (current) lines.push(current);
+  return lines.length ? lines : [''];
+}
 
-  if (maxLines && lines.length > maxLines) {
-    lines.length = maxLines;
+function truncateLines(ctx, lines, maxLines, maxWidth) {
+  const kept = lines.slice(0, maxLines);
+  const last = kept[maxLines - 1];
+  let truncated = last;
+  while (truncated.length > 1 && maxWidth && ctx.measureText(`${truncated}…`).width > maxWidth) {
+    truncated = truncated.slice(0, -1);
   }
-  if (maxLines && lines.length === maxLines) {
-    const last = lines[maxLines - 1];
-    let truncated = last;
-    while (truncated.length > 1 && ctx.measureText(`${truncated}…`).width > maxWidth) {
-      truncated = truncated.slice(0, -1);
-    }
-    if (truncated !== last && maxWidth) lines[maxLines - 1] = `${truncated}…`;
+  kept[maxLines - 1] = truncated === last ? last : `${truncated}…`;
+  return kept;
+}
+
+// Finds the largest font size (between field.minFontSize and field.fontSize)
+// at which the text wraps to fit within the field's width/height/maxLines,
+// so text shrinks to fit its box instead of spilling out or getting cut off.
+function fitText(ctx, field, text) {
+  const maxFontSize = field.fontSize || 32;
+  const minFontSize = field.minFontSize || 14;
+  const lineHeightMultiplier = field.lineHeight || 1.2;
+
+  let fontSize = maxFontSize;
+  let lines = [];
+  let lineHeight = 0;
+
+  for (; fontSize >= minFontSize; fontSize -= 1) {
+    ctx.font = fontString(fontSize, field);
+    lines = wrapText(ctx, text, field.width);
+    lineHeight = fontSize * lineHeightMultiplier;
+    const totalHeight = lineHeight * lines.length;
+
+    const fitsHeight = !field.height || totalHeight <= field.height;
+    const fitsMaxLines = !field.maxLines || lines.length <= field.maxLines;
+    if (fitsHeight && fitsMaxLines) break;
   }
-  return lines;
+
+  if (fontSize < minFontSize) {
+    fontSize = minFontSize;
+    ctx.font = fontString(fontSize, field);
+    lines = wrapText(ctx, text, field.width);
+    lineHeight = fontSize * lineHeightMultiplier;
+  }
+
+  // Last-resort safety net: even at minFontSize, clamp + ellipsize so text
+  // never renders outside the box.
+  let allowedLines = field.maxLines;
+  if (field.height) {
+    const byHeight = Math.max(1, Math.floor(field.height / lineHeight));
+    allowedLines = allowedLines ? Math.min(allowedLines, byHeight) : byHeight;
+  }
+  if (allowedLines && lines.length > allowedLines) {
+    lines = truncateLines(ctx, lines, allowedLines, field.width);
+  }
+
+  return { fontSize, lines, lineHeight };
 }
 
 function drawTextField(ctx, field, rawValue) {
@@ -63,17 +101,18 @@ function drawTextField(ctx, field, rawValue) {
   if (!value) return;
 
   ctx.save();
-  ctx.font = buildFontString(field);
   ctx.fillStyle = field.color || '#000000';
   ctx.textBaseline = 'alphabetic';
 
   const align = field.align || 'left';
   ctx.textAlign = align;
 
-  const lineHeight = (field.fontSize || 32) * (field.lineHeight || 1.2);
-  const lines = field.width
-    ? wrapText(ctx, value, field.width, field.maxLines)
-    : String(value).split('\n');
+  const { lines, lineHeight } = field.width
+    ? fitText(ctx, field, value)
+    : (() => {
+        ctx.font = fontString(field.fontSize || 32, field);
+        return { lines: String(value).split('\n'), lineHeight: (field.fontSize || 32) * (field.lineHeight || 1.2) };
+      })();
 
   const totalHeight = lineHeight * lines.length;
   let startY = field.y;
@@ -116,4 +155,4 @@ async function renderTemplate(config, data) {
   return canvas;
 }
 
-module.exports = { renderTemplate, wrapText, buildFontString };
+module.exports = { renderTemplate, wrapText, fitText };

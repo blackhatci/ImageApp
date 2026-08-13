@@ -72,14 +72,21 @@ POST body). Field properties:
 | Property        | Meaning                                                             |
 |------------------|----------------------------------------------------------------------|
 | `x`, `y`         | Top-left corner of the text box, in pixels                          |
-| `width`, `height`| Box size — enables word-wrap and center/middle alignment            |
-| `fontSize`, `fontFamily`, `fontWeight` | Standard CSS-style font properties          |
+| `width`, `height`| Box size — enables word-wrap, auto-fit, and center/middle alignment |
+| `fontSize`       | Starting/max font size — text auto-shrinks down from here to fit    |
+| `minFontSize`    | Smallest size auto-shrink will go before falling back to `…` truncation (default `14`) |
+| `fontFamily`, `fontWeight` | Standard CSS-style font properties                         |
 | `color`          | Any CSS color (`#fff`, `rgb(...)`, named colors)                    |
 | `align`          | `left` \| `center` \| `right` (horizontal)                          |
 | `verticalAlign`  | `top` \| `middle` \| `bottom` (only used when `height` is set)      |
-| `maxLines`       | Wraps text and truncates with `…` past this many lines              |
-| `lineHeight`     | Multiplier on `fontSize` for line spacing                           |
+| `maxLines`       | Optional hard cap on line count (combined with `height` if both set) |
+| `lineHeight`     | Multiplier on font size for line spacing                            |
 | `default`        | Value used if Zapier doesn't send this field                        |
+
+When both `width` and `height` are set, text auto-shrinks (down to
+`minFontSize`) so it always fits inside the box instead of overflowing —
+useful for variable-length input like review text. If it still doesn't fit
+at `minFontSize`, the last line is truncated with `…` as a last resort.
 
 ### Adding a new template
 
