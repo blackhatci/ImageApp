@@ -1,0 +1,28 @@
+{
+  "name": "imageapp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "example:build": "node scripts/make-example-template.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blackhatci/ImageApp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/blackhatci/ImageApp/issues"
+  },
+  "homepage": "https://github.com/blackhatci/ImageApp#readme",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.0.5",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "multer": "^2.2.0"
+  }
+}

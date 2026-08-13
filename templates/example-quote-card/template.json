@@ -1,0 +1,40 @@
+{
+  "name": "Example Quote Card",
+  "image": "template.png",
+  "width": 1200,
+  "height": 630,
+  "fields": [
+    {
+      "name": "quote",
+      "type": "text",
+      "x": 100,
+      "y": 180,
+      "width": 1000,
+      "height": 220,
+      "fontSize": 54,
+      "fontFamily": "sans-serif",
+      "fontWeight": "bold",
+      "color": "#ffffff",
+      "align": "center",
+      "verticalAlign": "middle",
+      "maxLines": 3,
+      "lineHeight": 1.25,
+      "default": "Your quote goes here"
+    },
+    {
+      "name": "author",
+      "type": "text",
+      "x": 100,
+      "y": 470,
+      "width": 1000,
+      "height": 60,
+      "fontSize": 30,
+      "fontFamily": "sans-serif",
+      "color": "#9ca3af",
+      "align": "center",
+      "verticalAlign": "middle",
+      "maxLines": 1,
+      "default": "— Author Name"
+    }
+  ]
+}

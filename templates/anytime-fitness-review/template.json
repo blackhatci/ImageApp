@@ -1,0 +1,41 @@
+{
+  "name": "Anytime Fitness 5-Star Review",
+  "image": "template.png",
+  "width": 1080,
+  "height": 1080,
+  "fields": [
+    {
+      "name": "review_text",
+      "type": "text",
+      "x": 130,
+      "y": 565,
+      "width": 820,
+      "height": 300,
+      "fontSize": 40,
+      "minFontSize": 18,
+      "fontFamily": "sans-serif",
+      "color": "#1f2937",
+      "align": "center",
+      "verticalAlign": "middle",
+      "lineHeight": 1.25,
+      "default": "This gym completely changed my routine. The staff is friendly and the equipment is always clean!"
+    },
+    {
+      "name": "reviewer_name",
+      "type": "text",
+      "x": 270,
+      "y": 900,
+      "width": 540,
+      "height": 55,
+      "fontSize": 32,
+      "minFontSize": 16,
+      "fontFamily": "sans-serif",
+      "fontWeight": "bold",
+      "color": "#6d28d9",
+      "align": "center",
+      "verticalAlign": "middle",
+      "maxLines": 1,
+      "default": "Jane D."
+    }
+  ]
+}
